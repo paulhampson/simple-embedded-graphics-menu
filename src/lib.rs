@@ -359,7 +359,8 @@ impl MenuState {
 
     pub fn move_up(&mut self) {
         if self.highlighted_item == 0 {
-            self.highlighted_item = self.item_count - 1;
+            // An empty menu has no last item, so stay at 0
+            self.highlighted_item = self.item_count.saturating_sub(1);
         } else {
             self.highlighted_item -= 1;
         }

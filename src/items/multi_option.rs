@@ -1,6 +1,5 @@
 use crate::items::{DrawableHighlighted, MenuItem, MenuItemData, SelectedData};
 use crate::MenuStyle;
-use core::cmp::min;
 use core::fmt;
 use core::fmt::{Debug, Display, Formatter};
 use embedded_graphics::draw_target::DrawTarget;
@@ -187,7 +186,7 @@ where
     T: Clone + Copy + Sized,
 {
     fn selected(&mut self) -> SelectedData<T> {
-        self.current_option_index += 1;
+        self.current_option_index = self.current_option_index.saturating_add(1);
         if self.current_option_index >= self.options.len() {
             self.current_option_index = 0;
         }
@@ -198,7 +197,11 @@ where
     }
 
     fn display_string(&self) -> &str {
-        let capped_initial_index = min(self.current_option_index, self.options.len() - 1);
-        self.options[capped_initial_index]
+        // Past the end shows the last option. With no options, show nothing.
+        self.options
+            .get(self.current_option_index)
+            .or(self.options.last())
+            .copied()
+            .unwrap_or_default()
     }
 }
