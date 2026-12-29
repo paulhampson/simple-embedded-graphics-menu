@@ -269,6 +269,8 @@ where
     {
         let display_area = display.bounding_box();
         display.clear(self.menu_style.menu_background_color)?;
+        // The display may be part of a larger one, which would not cut off text that does not fit
+        let mut display = display.clipped(&display_area);
         let header = menu_tree.data();
         let header_height = self.menu_style.heading_character_style.line_height();
         Text::with_baseline(
@@ -277,7 +279,7 @@ where
             self.menu_style.heading_character_style,
             Baseline::Top,
         )
-        .draw(display)?;
+        .draw(&mut display)?;
 
         // No room is left for items if the display is shorter than the heading
         let mut remaining_item_area = display_area.resized_height(
