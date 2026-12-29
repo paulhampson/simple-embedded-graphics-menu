@@ -186,7 +186,7 @@ where
     T: Clone + Copy + Sized,
 {
     fn selected(&mut self) -> SelectedData<T> {
-        self.current_option_index += 1;
+        self.current_option_index = self.current_option_index.saturating_add(1);
         if self.current_option_index >= self.options.len() {
             self.current_option_index = 0;
         }
