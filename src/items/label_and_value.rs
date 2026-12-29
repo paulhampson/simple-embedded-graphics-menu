@@ -27,11 +27,10 @@ where
             .baseline(Baseline::Top)
             .build(),
     );
-    let value_width = value_text.bounding_box().size.width;
-    let label_area = display_area.resized_width(
-        display_area.size.width.saturating_sub(value_width),
-        AnchorX::Left,
-    );
+    // Right-aligned text starts one pixel further right than its width suggests, so this keeps a
+    // one pixel gap. The width is not used because "\r\n" also moves the text.
+    let label_width = (value_text.bounding_box().top_left.x - 1).max(0) as u32;
+    let label_area = display_area.resized_width(label_width, AnchorX::Left);
 
     Text::with_baseline(label, label_position, character_style, Baseline::Top)
         .draw(&mut display.clipped(&label_area))?;

@@ -109,6 +109,13 @@ fn selector_value_of_two_lines_is_as_wide_as_its_widest_line() {
     }
 }
 
+/// A carriage return before a new line moves the text left by one character
+#[test]
+fn selector_value_with_a_carriage_return_is_clear_of_the_label() {
+    let add_item: AddItem = |m, label| m.add_selector(label, 1, &["A\r\n"], None);
+    assert_value_is_clear(add_item, 2, "A label that is much too long for the display");
+}
+
 #[test]
 fn selector_with_no_options_leaves_the_row_to_the_label() {
     let label = "12345678901234567890";
