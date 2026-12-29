@@ -225,8 +225,11 @@ where
         )
         .draw(display)?;
 
-        let mut remaining_item_area = display_area
-            .resized_height(display_area.size().height - header_height, AnchorY::Bottom);
+        // No room is left for items if the display is shorter than the heading
+        let mut remaining_item_area = display_area.resized_height(
+            display_area.size().height.saturating_sub(header_height),
+            AnchorY::Bottom,
+        );
 
         // This is a fudgy workaround to the problem of starting menus with section headers which
         // are un-highlightable. Once user scrolls once the menu state catches up. We need a proper
