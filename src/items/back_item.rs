@@ -89,7 +89,9 @@ where
                 .saturating_sub(submenu_indicator_size.width),
             AnchorX::Left,
         );
-        let mut label_display = display.cropped(&submenu_label_draw_area);
+        // Cropping alone would not cut off a long label
+        let mut clipped_display = display.clipped(&submenu_label_draw_area);
+        let mut label_display = clipped_display.cropped(&submenu_label_draw_area);
 
         Text::with_baseline(
             self.label,
