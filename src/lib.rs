@@ -174,8 +174,9 @@ where
         self.reset_menu_state();
     }
 
-    fn navigate_to_root(&mut self) {
-        self.active_submenu_path.clear();
+    /// Open the menu one level up. Stays at the root if it is already open.
+    fn navigate_to_parent(&mut self) {
+        self.active_submenu_path.pop();
         self.reset_menu_state();
     }
 
@@ -196,7 +197,7 @@ where
 
         match selection_result {
             SelectedData::Submenu { id: _ } => self.navigate_to_selected_submenu(),
-            SelectedData::Back { id: _ } => self.navigate_to_root(),
+            SelectedData::Back { id: _ } => self.navigate_to_parent(),
             _ => {}
         }
         Some(selection_result)
