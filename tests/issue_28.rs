@@ -79,6 +79,36 @@ fn selector_value_that_fills_the_row_leaves_no_room_for_the_label() {
     assert_value_is_clear(add_item, 31, "short");
 }
 
+/// Only the first line fits in the row, but both lines must be clear of the label
+#[test]
+fn selector_value_of_two_lines_is_as_wide_as_its_widest_line() {
+    let label = "A label that is much too long for the display";
+    for (options, length) in [(&["A\nBC"], 2), (&["AB\nC"], 2), (&["A\nB"], 1)] {
+        let draw = |label| {
+            let mut m = menu("Root", 0);
+            m.add_selector(label, 1, options, None);
+            render(&m)
+        };
+        let (actual, value_only) = (draw(label), draw(" "));
+        let label_only = draw_two(|m, label| m.add_action(label, 1), label);
+        let label_width = WIDTH - length * CHARACTER_WIDTH;
+        for y in HEADING_HEIGHT..HEADING_HEIGHT + ITEM_HEIGHT {
+            for x in 0..WIDTH {
+                let expected = if x < label_width {
+                    &label_only
+                } else {
+                    &value_only
+                };
+                assert!(
+                    actual.pixel(x, y) == expected.pixel(x, y),
+                    "wrong pixel at {x},{y} for {options:?}\n{}",
+                    actual.dump()
+                );
+            }
+        }
+    }
+}
+
 #[test]
 fn selector_with_no_options_leaves_the_row_to_the_label() {
     let label = "12345678901234567890";
