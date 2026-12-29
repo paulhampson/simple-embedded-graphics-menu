@@ -120,29 +120,29 @@ where
     }
 
     pub fn navigate_down(&mut self) {
-        self.menu_state.move_down();
-        if let Some(item) = self
-            .get_active_submenu()
-            .iter()
-            .nth(self.menu_state.highlighted_item())
-        {
-            if let MenuItems::Section(_) = item.data() {
-                self.menu_state.move_down();
+        self.navigate(MenuState::move_down);
+    }
+
+    pub fn navigate_up(&mut self) {
+        self.navigate(MenuState::move_up);
+    }
+
+    /// Move the highlight until it is not on a section. Stops after one full pass, which leaves it
+    /// where it started, because the menu may hold only sections.
+    fn navigate(&mut self, step: fn(&mut MenuState)) {
+        for _ in 0..self.menu_state.item_count() {
+            step(&mut self.menu_state);
+            if !self.is_section_highlighted() {
+                break;
             }
         }
     }
 
-    pub fn navigate_up(&mut self) {
-        self.menu_state.move_up();
-        if let Some(item) = self
-            .get_active_submenu()
+    fn is_section_highlighted(&self) -> bool {
+        self.get_active_submenu()
             .iter()
             .nth(self.menu_state.highlighted_item())
-        {
-            if let MenuItems::Section(_) = item.data() {
-                self.menu_state.move_up();
-            }
-        }
+            .is_some_and(|item| matches!(item.data(), MenuItems::Section(_)))
     }
 
     fn get_active_submenu(&self) -> &Node<MenuItems<'a, C, T>> {
