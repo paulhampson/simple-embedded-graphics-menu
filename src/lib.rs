@@ -191,12 +191,18 @@ where
     }
 
     /// Count the items of the open menu, which may not be the menu that items are added to. If a
-    /// section is highlighted, move to the next selectable item, if there is one.
+    /// section is highlighted, move to the first selectable item, if there is one.
     fn update_menu_state(&mut self) {
         let item_count = self.get_active_submenu().iter().count();
         self.menu_state.update_item_count(item_count);
         if self.is_section_highlighted() {
-            self.navigate_down();
+            let first_selectable_item = self
+                .get_active_submenu()
+                .iter()
+                .position(|item| !matches!(item.data(), MenuItems::Section(_)));
+            if let Some(index) = first_selectable_item {
+                self.menu_state.highlighted_item = index;
+            }
         }
     }
 
