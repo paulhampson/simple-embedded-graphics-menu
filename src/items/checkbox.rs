@@ -1,3 +1,4 @@
+use crate::items::label_and_value::draw_label_and_value;
 use crate::items::{DrawableHighlighted, MenuItem, MenuItemData, SelectedData};
 use crate::MenuStyle;
 use core::fmt;
@@ -8,7 +9,7 @@ use embedded_graphics::pixelcolor::PixelColor;
 use embedded_graphics::prelude::Primitive;
 use embedded_graphics::primitives::{PrimitiveStyleBuilder, Rectangle};
 use embedded_graphics::text::renderer::TextRenderer;
-use embedded_graphics::text::{Alignment, Baseline, Text, TextStyleBuilder};
+use embedded_graphics::text::Baseline;
 use embedded_graphics::Drawable;
 use embedded_layout::View;
 
@@ -105,26 +106,13 @@ where
     where
         D: DrawTarget<Color = Self::Color>,
     {
-        Text::with_baseline(
+        draw_label_and_value(
+            display,
             self.label,
             self.position,
-            self.menu_style.item_character_style,
-            Baseline::Top,
-        )
-        .draw(display)?;
-
-        Text::with_text_style(
             self.display_string(),
-            Point::new(display.bounding_box().size().width as i32, 0),
             self.menu_style.item_character_style,
-            TextStyleBuilder::new()
-                .alignment(Alignment::Right)
-                .baseline(Baseline::Top)
-                .build(),
         )
-        .draw(display)?;
-
-        Ok(())
     }
 }
 
@@ -153,26 +141,13 @@ where
         .into_styled(highlight_box_style)
         .draw(display)?;
 
-        Text::with_baseline(
+        draw_label_and_value(
+            display,
             self.label,
             self.position,
-            self.menu_style.highlight_text_style,
-            Baseline::Top,
-        )
-        .draw(display)?;
-
-        Text::with_text_style(
             self.display_string(),
-            Point::new(display.bounding_box().size().width as i32, 0),
             self.menu_style.highlight_text_style,
-            TextStyleBuilder::new()
-                .alignment(Alignment::Right)
-                .baseline(Baseline::Top)
-                .build(),
         )
-        .draw(display)?;
-
-        Ok(())
     }
 }
 

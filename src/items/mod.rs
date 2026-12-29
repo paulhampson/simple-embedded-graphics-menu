@@ -17,6 +17,7 @@ pub mod action;
 pub mod back_item;
 pub mod checkbox;
 pub mod exit_item;
+mod label_and_value;
 pub mod multi_option;
 pub mod section;
 pub mod submenu;
