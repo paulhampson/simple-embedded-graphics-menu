@@ -83,7 +83,10 @@ where
         .draw(&mut indicator_display)?;
 
         let submenu_label_draw_area = display_size.resized_width(
-            display_size.size().width - submenu_indicator_size.width,
+            display_size
+                .size()
+                .width
+                .saturating_sub(submenu_indicator_size.width),
             AnchorX::Left,
         );
         let mut label_display = display.cropped(&submenu_label_draw_area);
