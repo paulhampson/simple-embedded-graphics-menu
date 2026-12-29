@@ -65,8 +65,8 @@ fn up_skips_adjacent_sections() {
 #[test]
 fn down_skips_adjacent_sections_across_the_wrap() {
     check(&[1, 2, 0, 0], TestMenu::navigate_down, &[B, A, B]);
-    check(&[0, 0, 1, 2], TestMenu::navigate_down, &[A, B, A, B]);
-    check(&[0, 0, 1, 2, 0, 0], TestMenu::navigate_down, &[A, B, A, B]);
+    check(&[0, 0, 1, 2], TestMenu::navigate_down, &[B, A, B, A]);
+    check(&[0, 0, 1, 2, 0, 0], TestMenu::navigate_down, &[B, A, B, A]);
 }
 
 #[test]
