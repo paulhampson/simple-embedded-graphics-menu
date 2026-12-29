@@ -56,7 +56,7 @@ where
     /// Add menu item to the menu structure that will be drawn
     pub fn add_item(&mut self, item: MenuItems<'a, C, T>) {
         self.menu_tree_root.push_back(Tree::new(item));
-        self.update_item_count();
+        self.update_menu_state();
     }
 
     /// Add checkbox as next item in the menu
@@ -98,7 +98,7 @@ where
     /// Add a sub-menu to the menu structure that will be drawn
     pub fn add_submenu(&mut self, submenu: Menu<'a, C, T>) {
         self.menu_tree_root.push_back(submenu.into());
-        self.update_item_count();
+        self.update_menu_state();
     }
 
     /// Add back item to the menu
@@ -175,23 +175,29 @@ where
     }
 
     /// Open the menu one level up, with the submenu that was open highlighted. If the root is
-    /// already open, stay there and highlight its first item.
+    /// already open, stay there and highlight its first selectable item.
     fn navigate_to_parent(&mut self) {
         let submenu_index = self.active_submenu_path.pop();
         self.reset_menu_state();
-        self.menu_state.highlighted_item = submenu_index.unwrap_or(0);
+        if let Some(index) = submenu_index {
+            self.menu_state.highlighted_item = index;
+        }
     }
 
-    /// Highlight the first item of the open menu
+    /// Highlight the first selectable item of the open menu
     fn reset_menu_state(&mut self) {
         self.menu_state = MenuState::new();
-        self.update_item_count();
+        self.update_menu_state();
     }
 
-    /// Count the items of the open menu, which may not be the menu that items are added to
-    fn update_item_count(&mut self) {
+    /// Count the items of the open menu, which may not be the menu that items are added to. If a
+    /// section is highlighted, move to the next selectable item, if there is one.
+    fn update_menu_state(&mut self) {
         let item_count = self.get_active_submenu().iter().count();
         self.menu_state.update_item_count(item_count);
+        if self.is_section_highlighted() {
+            self.navigate_down();
+        }
     }
 
     pub fn select_item(&mut self) -> Option<SelectedData<T>> {
@@ -263,23 +269,10 @@ where
             AnchorY::Bottom,
         );
 
-        // This is a fudgy workaround to the problem of starting menus with section headers which
-        // are un-highlightable. Once user scrolls once the menu state catches up. We need a proper
-        // builder to handle this particular edge case nicely and setup the menu state properly.
-        let mut highlighted_item = self.menu_state.highlighted_item();
-        while let Some(item) = self.get_active_submenu().iter().nth(highlighted_item) {
-            if let MenuItems::Section(_) = item.data() {
-                highlighted_item += 1
-            } else {
-                break;
-            }
-        }
-
-        // In a menu of only section headers, the loop above ends past the last item
-        let last_item = self.menu_state.item_count().saturating_sub(1);
+        let highlighted_item = self.menu_state.highlighted_item();
         let skip_count = Self::first_item_to_draw(
             menu_tree,
-            highlighted_item.min(last_item),
+            highlighted_item,
             remaining_item_area.size().height,
         );
 
@@ -292,7 +285,8 @@ where
             }
 
             let mut item_display = display.cropped(&remaining_item_area);
-            if id + skip_count == highlighted_item {
+            // A section is only highlighted in a menu of nothing but sections. Draw it as normal.
+            if id + skip_count == highlighted_item && !self.is_section_highlighted() {
                 menu_item.data().draw_highlighted(&mut item_display)?;
             } else {
                 menu_item.data().draw(&mut item_display)?;
