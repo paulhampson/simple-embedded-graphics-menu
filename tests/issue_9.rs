@@ -85,3 +85,26 @@ fn selecting_a_selector_with_no_options_returns_option_zero() {
         assert_screen(&m, "Root", &[Row::Value("select", "")], Some(0));
     }
 }
+
+/// The highest possible initial option is out of range, so the first press goes to option 0
+#[track_caller]
+fn assert_steps_from_the_largest_initial_option(options: &'static [&str], expected: [usize; 4]) {
+    let mut m = menu("Root", 0);
+    m.add_selector("select", 1, options, Some(usize::MAX));
+    for option_id in expected {
+        assert_eq!(
+            m.select_item(),
+            Some(SelectedData::MultiOption { id: 1, option_id })
+        );
+    }
+}
+
+#[test]
+fn largest_initial_option_wraps_to_the_first_with_no_options() {
+    assert_steps_from_the_largest_initial_option(&[], [0, 0, 0, 0]);
+}
+
+#[test]
+fn largest_initial_option_wraps_to_the_first_then_steps_normally() {
+    assert_steps_from_the_largest_initial_option(&["x", "y", "z"], [0, 1, 2, 0]);
+}
