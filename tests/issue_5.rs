@@ -128,7 +128,6 @@ fn back_highlights_a_submenu_that_follows_headings() {
     m.add_section("Two", SECTION);
     m.add_submenu(submenu("Other", OTHER, 1));
 
-    move_down(&mut m, 1);
     assert_opens(&mut m, L1);
     go_back(&mut m, 0);
     let rows = [
