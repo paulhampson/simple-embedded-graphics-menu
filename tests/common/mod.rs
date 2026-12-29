@@ -177,7 +177,8 @@ pub fn assert_screen(menu: &TestMenu, heading: &str, rows: &[Row], highlighted: 
     );
 }
 
-/// Check that something is drawn in the arrow area, then blank it in both images
+/// Check that an arrow is drawn on the row's background colour, then blank its area in both images.
+/// The arrow never reaches the top row or right-hand column, so those must be all background.
 #[track_caller]
 fn assert_arrow_and_blank(
     actual: &mut Screen,
@@ -193,6 +194,14 @@ fn assert_arrow_and_blank(
         area.points()
             .any(|p| actual.pixel(p.x as u32, p.y as u32) == colour),
         "no arrow drawn at y={top}\n{}",
+        actual.dump()
+    );
+    let right = area.bottom_right().unwrap().x;
+    assert!(
+        area.points()
+            .filter(|p| p.y == top || p.x == right)
+            .all(|p| actual.pixel(p.x as u32, p.y as u32) == colour.invert()),
+        "background around the arrow is wrong at y={top}\n{}",
         actual.dump()
     );
     for screen in [actual, expected] {
