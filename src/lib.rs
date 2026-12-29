@@ -206,6 +206,16 @@ where
         }
     }
 
+    /// Close any open submenu and highlight the first selectable item of the root menu.
+    ///
+    /// Selecting an exit item does not do this, so call it when reopening the menu after
+    /// [`SelectedData::Exit`], for example. The items, and the values of checkboxes and selectors,
+    /// are not changed.
+    pub fn reset(&mut self) {
+        self.active_submenu_path.clear();
+        self.reset_menu_state();
+    }
+
     pub fn select_item(&mut self) -> Option<SelectedData<T>> {
         let selection_result = self.get_mut_highlighted_item()?.selected();
 
