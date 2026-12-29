@@ -135,7 +135,7 @@ where
     pub fn navigate_up(&mut self) {
         self.menu_state.move_up();
         if let Some(item) = self
-            .menu_tree_root
+            .get_active_submenu()
             .iter()
             .nth(self.menu_state.highlighted_item())
         {
