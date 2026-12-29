@@ -27,9 +27,14 @@ where
             .baseline(Baseline::Top)
             .build(),
     );
-    // Right-aligned text starts one pixel further right than its width suggests, so this keeps a
-    // one pixel gap. The width is not used because "\r\n" also moves the text.
-    let label_width = (value_text.bounding_box().top_left.x - 1).max(0) as u32;
+    let value_area = value_text.bounding_box();
+    let label_width = if value_area.is_zero_sized() {
+        display_area.size.width
+    } else {
+        // Right-aligned text starts one pixel further right than its width suggests, so this keeps
+        // a one pixel gap. The width is not used because "\r\n" also moves the text.
+        (value_area.top_left.x - 1).max(0) as u32
+    };
     let label_area = display_area.resized_width(label_width, AnchorX::Left);
 
     Text::with_baseline(label, label_position, character_style, Baseline::Top)

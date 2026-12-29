@@ -2,6 +2,8 @@
 
 mod common;
 
+use embedded_graphics::pixelcolor::BinaryColor;
+
 use common::{menu, render, Screen, TestMenu, HEADING_HEIGHT, ITEM_HEIGHT, WIDTH};
 
 const CHARACTER_WIDTH: u32 = 6;
@@ -126,5 +128,23 @@ fn selector_with_no_options_leaves_the_row_to_the_label() {
         for x in 0..WIDTH - ITEM_HEIGHT / 2 {
             assert!(actual.pixel(x, y) == label_only.pixel(x, y));
         }
+    }
+}
+
+/// Only the first two columns of the last character are on the display
+#[test]
+fn label_reaches_the_last_column_when_the_value_is_empty() {
+    let no_options: AddItem = |m, label| m.add_selector(label, 1, &[], None);
+    let empty_option: AddItem = |m, label| m.add_selector(label, 1, &[""], None);
+    for add_item in [no_options, empty_option] {
+        let label_reaches = |label| {
+            let screen = draw_two(add_item, label);
+            // The second item is not highlighted, so its text is lit
+            let row = HEADING_HEIGHT + ITEM_HEIGHT..HEADING_HEIGHT + 2 * ITEM_HEIGHT;
+            row.into_iter()
+                .any(|y| screen.pixel(WIDTH - 1, y) == BinaryColor::On)
+        };
+        assert!(label_reaches("123456789012345678901E"));
+        assert!(!label_reaches("123456789012345678901 "));
     }
 }
