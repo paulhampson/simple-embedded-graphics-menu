@@ -56,8 +56,7 @@ where
     /// Add menu item to the menu structure that will be drawn
     pub fn add_item(&mut self, item: MenuItems<'a, C, T>) {
         self.menu_tree_root.push_back(Tree::new(item));
-        self.menu_state
-            .update_item_count(self.menu_tree_root.iter().count());
+        self.update_item_count();
     }
 
     /// Add checkbox as next item in the menu
@@ -99,8 +98,7 @@ where
     /// Add a sub-menu to the menu structure that will be drawn
     pub fn add_submenu(&mut self, submenu: Menu<'a, C, T>) {
         self.menu_tree_root.push_back(submenu.into());
-        self.menu_state
-            .update_item_count(self.menu_tree_root.iter().count());
+        self.update_item_count();
     }
 
     /// Add back item to the menu
@@ -184,9 +182,13 @@ where
     /// Highlight the first item of the open menu
     fn reset_menu_state(&mut self) {
         self.menu_state = MenuState::new();
-        let active_tree = self.get_active_submenu();
-        self.menu_state
-            .update_item_count(active_tree.iter().count());
+        self.update_item_count();
+    }
+
+    /// Count the items of the open menu, which may not be the menu that items are added to
+    fn update_item_count(&mut self) {
+        let item_count = self.get_active_submenu().iter().count();
+        self.menu_state.update_item_count(item_count);
     }
 
     pub fn select_item(&mut self) -> Option<SelectedData<T>> {
