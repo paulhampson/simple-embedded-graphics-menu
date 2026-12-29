@@ -174,10 +174,12 @@ where
         self.reset_menu_state();
     }
 
-    /// Open the menu one level up. Stays at the root if it is already open.
+    /// Open the menu one level up, with the submenu that was open highlighted. If the root is
+    /// already open, stay there and highlight its first item.
     fn navigate_to_parent(&mut self) {
-        self.active_submenu_path.pop();
+        let submenu_index = self.active_submenu_path.pop();
         self.reset_menu_state();
+        self.menu_state.highlighted_item = submenu_index.unwrap_or(0);
     }
 
     /// Highlight the first item of the open menu
