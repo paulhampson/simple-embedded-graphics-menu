@@ -205,6 +205,38 @@ where
         Some(selection_result)
     }
 
+    /// Index of the item to draw in the first row. The highlighted item goes in the second row,
+    /// except near the start and end of the menu, where the display is kept full.
+    fn first_item_to_draw(
+        menu_tree: &Node<MenuItems<'_, C, T>>,
+        highlighted_item: usize,
+        available_height: u32,
+    ) -> usize {
+        let item_heights = || menu_tree.iter().map(|item| item.data().size().height);
+
+        // Skip items until the rest fit, or the highlighted item is in the second row
+        let mut first_item = 0;
+        let mut height_to_end: u32 = item_heights().sum();
+        for height in item_heights().take(highlighted_item.saturating_sub(1)) {
+            if height_to_end <= available_height {
+                break;
+            }
+            height_to_end -= height;
+            first_item += 1;
+        }
+
+        // The highlighted item goes in the first row if there is no room for it in the second
+        let highlighted_height = item_heights().nth(highlighted_item).unwrap_or(0);
+        let height_before: u32 = item_heights().take(highlighted_item).skip(first_item).sum();
+        if highlighted_height <= available_height
+            && height_before + highlighted_height > available_height
+        {
+            first_item = highlighted_item;
+        }
+
+        first_item
+    }
+
     fn draw_menu<D>(
         &self,
         display: &mut D,
@@ -243,13 +275,13 @@ where
             }
         }
 
-        let mut skip_count = 0;
-        if highlighted_item > 1 {
-            skip_count = highlighted_item - 1;
-        }
-        if highlighted_item == self.menu_state.item_count() && self.menu_state.item_count() >= 2 {
-            skip_count = highlighted_item - 2;
-        }
+        // In a menu of only section headers, the loop above ends past the last item
+        let last_item = self.menu_state.item_count().saturating_sub(1);
+        let skip_count = Self::first_item_to_draw(
+            menu_tree,
+            highlighted_item.min(last_item),
+            remaining_item_area.size().height,
+        );
 
         let menu_iter = menu_tree.iter().skip(skip_count);
 

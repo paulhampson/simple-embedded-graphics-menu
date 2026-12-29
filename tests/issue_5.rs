@@ -87,14 +87,15 @@ fn back_restores_the_position_at_every_level() {
     move_down(&mut m, 3);
     assert_opens(&mut m, L3);
 
-    // The display starts at the item before the highlighted one
     go_back(&mut m, 0);
     let rows = [
+        Row::Arrow("action"),
+        Row::Arrow("action"),
         Row::Arrow("action"),
         Row::Arrow("Level 3"),
         Row::Arrow("Back"),
     ];
-    assert_screen(&m, "Level 2", &rows, Some(1));
+    assert_screen(&m, "Level 2", &rows, Some(3));
 
     go_back(&mut m, 1);
     let rows = [
@@ -110,8 +111,12 @@ fn back_restores_the_position_at_every_level() {
     assert_screen(&m, "Level 1", &rows, Some(1));
 
     go_back(&mut m, 1);
-    let rows = [Row::Arrow("action"), Row::Arrow("Level 1")];
-    assert_screen(&m, "Root", &rows, Some(1));
+    let rows = [
+        Row::Arrow("action"),
+        Row::Arrow("action"),
+        Row::Arrow("Level 1"),
+    ];
+    assert_screen(&m, "Root", &rows, Some(2));
     assert_opens(&mut m, L1);
 }
 
@@ -139,8 +144,7 @@ fn back_highlights_a_submenu_that_follows_headings() {
     move_down(&mut m, 1);
     assert_opens(&mut m, OTHER);
     go_back(&mut m, 1);
-    let rows = [Row::Section("Two"), Row::Arrow("Other")];
-    assert_screen(&m, "Root", &rows, Some(1));
+    assert_screen(&m, "Root", &rows, Some(3));
     assert_opens(&mut m, OTHER);
 }
 
@@ -197,8 +201,14 @@ fn the_restored_item_is_visible_in_a_menu_longer_than_the_display() {
     move_down(&mut m, 7);
     assert_opens(&mut m, OTHER);
     go_back(&mut m, 0);
-    let rows = [Row::Arrow("action"), Row::Arrow("Other")];
-    assert_screen(&m, "Root", &rows, Some(1));
+    let rows = [
+        Row::Arrow("action"),
+        Row::Arrow("action"),
+        Row::Arrow("action"),
+        Row::Arrow("action"),
+        Row::Arrow("Other"),
+    ];
+    assert_screen(&m, "Root", &rows, Some(4));
 }
 
 /// There is no submenu to return from, so the first item is highlighted
