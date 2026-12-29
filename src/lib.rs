@@ -1,6 +1,8 @@
 #![no_std]
+extern crate alloc;
+
+use alloc::vec::Vec;
 use core::cmp::PartialEq;
-use core::pin::Pin;
 use items::{DrawableHighlighted, MenuItem, MenuItemData, SelectedData};
 
 pub mod items;
@@ -19,7 +21,7 @@ use items::multi_option::MultiOptionItem;
 use items::section::SectionItem;
 use items::submenu::SubmenuItem;
 use items::MenuItems;
-use trees::Tree;
+use trees::{Node, Tree};
 
 pub struct Menu<'a, C, T>
 where
@@ -29,7 +31,9 @@ where
     menu_tree_root: Tree<MenuItems<'a, C, T>>,
     menu_style: MenuStyle<'a, C>,
     menu_state: MenuState,
-    active_submenu_node: Option<Tree<MenuItems<'a, C, T>>>,
+    /// Child index at each level, from the root to the open submenu. Empty when the root is open.
+    /// Items are only ever added at the end of a menu, so the path stays valid.
+    active_submenu_path: Vec<usize>,
 }
 
 impl<'a, C, T> Menu<'a, C, T>
@@ -45,15 +49,14 @@ where
             menu_tree_root: tree_root,
             menu_style,
             menu_state: MenuState::new(),
-            active_submenu_node: None,
+            active_submenu_path: Vec::new(),
         }
     }
 
     /// Add menu item to the menu structure that will be drawn
     pub fn add_item(&mut self, item: MenuItems<'a, C, T>) {
         self.menu_tree_root.push_back(Tree::new(item));
-        self.menu_state
-            .update_item_count(self.menu_tree_root.iter().count());
+        self.update_item_count();
     }
 
     /// Add checkbox as next item in the menu
@@ -95,8 +98,7 @@ where
     /// Add a sub-menu to the menu structure that will be drawn
     pub fn add_submenu(&mut self, submenu: Menu<'a, C, T>) {
         self.menu_tree_root.push_back(submenu.into());
-        self.menu_state
-            .update_item_count(self.menu_tree_root.iter().count());
+        self.update_item_count();
     }
 
     /// Add back item to the menu
@@ -133,7 +135,7 @@ where
     pub fn navigate_up(&mut self) {
         self.menu_state.move_up();
         if let Some(item) = self
-            .menu_tree_root
+            .get_active_submenu()
             .iter()
             .nth(self.menu_state.highlighted_item())
         {
@@ -143,88 +145,68 @@ where
         }
     }
 
-    fn get_mut_active_submenu(&mut self) -> &mut Tree<MenuItems<'a, C, T>> {
-        let menu_tree: &mut Tree<MenuItems<'_, C, T>>;
-        if let Some(active_tree) = self.active_submenu_node.as_mut() {
-            menu_tree = active_tree;
-        } else {
-            menu_tree = &mut self.menu_tree_root;
-        }
-        menu_tree
+    fn get_active_submenu(&self) -> &Node<MenuItems<'a, C, T>> {
+        self.active_submenu_path
+            .iter()
+            .fold(self.menu_tree_root.root(), |menu, &index| {
+                menu.iter()
+                    .nth(index)
+                    .expect("menu items are never removed")
+            })
     }
 
-    fn get_active_submenu(&self) -> &Tree<MenuItems<'a, C, T>> {
-        let menu_tree: &Tree<MenuItems<'_, C, T>>;
-        if let Some(active_tree) = &self.active_submenu_node {
-            menu_tree = active_tree;
-        } else {
-            menu_tree = &self.menu_tree_root;
+    fn get_mut_highlighted_item(&mut self) -> Option<&mut MenuItems<'a, C, T>> {
+        let highlighted_item = self.menu_state.highlighted_item();
+        let mut node = self.menu_tree_root.root_mut();
+        for &index in self.active_submenu_path.iter().chain([&highlighted_item]) {
+            // SAFETY: the node is only used to reach its children, and is not moved.
+            let menu = unsafe { node.get_unchecked_mut() };
+            node = menu.iter_mut().nth(index)?;
         }
-        menu_tree
-    }
-
-    fn navigate_to_menu(&mut self, target: Tree<MenuItems<'a, C, T>>) {
-        self.active_submenu_node = Some(target);
-        self.menu_state = MenuState::new();
-        let active_tree = self.get_active_submenu();
-        self.menu_state
-            .update_item_count(active_tree.iter().count());
+        // SAFETY: only the item's data is exposed. The node, which others point to, is not moved,
+        // and nothing relies on the data being pinned.
+        Some(unsafe { node.get_unchecked_mut() }.data_mut())
     }
 
     fn navigate_to_selected_submenu(&mut self) {
-        let highlighted_item = self.menu_state.highlighted_item();
-        if let Some(item) = self.get_active_submenu().iter().nth(highlighted_item) {
-            self.active_submenu_node = Some(item.deep_clone());
-            self.menu_state = MenuState::new();
-            let active_tree = self.get_active_submenu();
-            self.menu_state
-                .update_item_count(active_tree.iter().count());
-        }
+        self.active_submenu_path
+            .push(self.menu_state.highlighted_item());
+        self.reset_menu_state();
     }
 
-    fn navigate_to_root(&mut self) {
-        self.active_submenu_node = None;
+    /// Open the menu one level up. Stays at the root if it is already open.
+    fn navigate_to_parent(&mut self) {
+        self.active_submenu_path.pop();
+        self.reset_menu_state();
+    }
+
+    /// Highlight the first item of the open menu
+    fn reset_menu_state(&mut self) {
         self.menu_state = MenuState::new();
-        let active_tree = self.get_active_submenu();
-        self.menu_state
-            .update_item_count(active_tree.iter().count());
+        self.update_item_count();
+    }
+
+    /// Count the items of the open menu, which may not be the menu that items are added to
+    fn update_item_count(&mut self) {
+        let item_count = self.get_active_submenu().iter().count();
+        self.menu_state.update_item_count(item_count);
     }
 
     pub fn select_item(&mut self) -> Option<SelectedData<T>> {
-        let highlighted_item = self.menu_state.highlighted_item();
+        let selection_result = self.get_mut_highlighted_item()?.selected();
 
-        let active_tree = self.get_mut_active_submenu();
-        if let Some(item) = active_tree.iter_mut().nth(highlighted_item) {
-            let selection_result;
-            // I seem to be missing something potentially? Behaviour doesn't seem to match the tree
-            // crate examples, but they use simple types. In any case we don't move the memory, and
-            // it remains valid so doesn't violate the Pin invariants.
-            unsafe {
-                let item = Pin::into_inner_unchecked(item);
-                selection_result = item.data_mut().selected();
-
-                match selection_result {
-                    SelectedData::Submenu { id: _ } => self.navigate_to_selected_submenu(),
-                    SelectedData::Back { id: _ } => {
-                        let active_menu = self.get_active_submenu();
-                        if let Some(parent_menu) = active_menu.parent().as_mut() {
-                            self.navigate_to_menu(parent_menu.deep_clone());
-                        } else {
-                            self.navigate_to_root();
-                        }
-                    }
-                    _ => {}
-                }
-            }
-            return Some(selection_result);
+        match selection_result {
+            SelectedData::Submenu { id: _ } => self.navigate_to_selected_submenu(),
+            SelectedData::Back { id: _ } => self.navigate_to_parent(),
+            _ => {}
         }
-        None
+        Some(selection_result)
     }
 
     fn draw_menu<D>(
         &self,
         display: &mut D,
-        menu_tree: &Tree<MenuItems<'_, C, T>>,
+        menu_tree: &Node<MenuItems<'_, C, T>>,
     ) -> Result<(), D::Error>
     where
         D: DrawTarget<Color = C>,
@@ -381,7 +363,8 @@ impl MenuState {
 
     pub fn move_up(&mut self) {
         if self.highlighted_item == 0 {
-            self.highlighted_item = self.item_count - 1;
+            // An empty menu has no last item, so stay at 0
+            self.highlighted_item = self.item_count.saturating_sub(1);
         } else {
             self.highlighted_item -= 1;
         }
