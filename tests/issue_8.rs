@@ -8,12 +8,14 @@ use simple_embedded_graphics_menu::items::SelectedData;
 const A: SelectedData<u32> = SelectedData::Action { id: 1 };
 const B: SelectedData<u32> = SelectedData::Action { id: 2 };
 const SUBMENU: u32 = 10;
+/// ID of a heading that is the first item. Each later position has the next ID.
+const FIRST_SECTION: u32 = 100;
 
 /// Add an action for each id, or a section heading where the id is 0
 fn fill(m: &mut TestMenu, ids: &[u32]) {
-    for &id in ids {
+    for (section_id, &id) in (FIRST_SECTION..).zip(ids) {
         if id == 0 {
-            m.add_section("section", 9);
+            m.add_section("section", section_id);
         } else {
             m.add_action("action", id);
         }
@@ -84,13 +86,13 @@ fn only_selectable_item_stays_selected_among_sections() {
 }
 
 #[test]
-fn navigating_a_menu_of_only_sections_ends_and_select_returns_a_section() {
+fn navigating_a_menu_of_only_sections_stays_on_the_same_section() {
     for navigate in [TestMenu::navigate_down, TestMenu::navigate_up] {
         for count in 1..=4 {
             check(
                 &vec![0; count],
                 navigate,
-                &[SelectedData::Section { id: 9 }; 3],
+                &[SelectedData::Section { id: FIRST_SECTION }; 3],
             );
         }
     }
